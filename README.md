@@ -15,9 +15,9 @@ A portfolio edition of an order monitoring interface, preserving the original Po
 ## Architecture
 
 `index.html` — original visual structure with neutral identification  
-`styles.css` — original layout, responsive styles and palette  
-`app.js` — presentation, filters, charts and interactions  
-`demo-data.js` — reproducible synthetic orders and local API adapter  
+`ui-original.css` — original layout, responsive styles and palette  
+`ui-original.js` — presentation, filters, charts and interactions  
+`data-original.js` — reproducible synthetic orders and local API adapter  
 `test.cjs` — synthetic data checks
 
 Run by opening `index.html`, or start `python -m http.server 8000` and visit http://localhost:8000.

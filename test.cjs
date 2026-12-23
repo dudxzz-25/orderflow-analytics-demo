@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict'), fs=require('node:fs'),vm=require('node:vm');
 const ctx=vm.createContext({URL,URLSearchParams,Blob,Intl,Date,Math});
-vm.runInContext(fs.readFileSync(__dirname+'/demo-data.js','utf8'),ctx);
+vm.runInContext(fs.readFileSync(__dirname+'/data-original.js','utf8'),ctx);
 const req=path=>vm.runInContext('orderflowDemo.request('+JSON.stringify(path)+')',ctx);
 const all=req('/api/dashboard?'), s=all.summary;
 assert(s.emitidos>1000); assert.equal(s.emitidos,s.abertos+s.faturados+s.cancelados);
