@@ -2,6 +2,16 @@
 
 [Open interactive demo](https://dudxzz-25.github.io/orderflow-analytics-demo/)
 
+![Order backlog dashboard](docs/cover.jpg)
+
+## Screenshots
+
+### Detail drill-down
+![Order details](docs/screenshots/detail.jpg)
+
+### Expanded charts
+![Expanded charts](docs/screenshots/charts.jpg)
+
 A portfolio edition of an order monitoring interface, preserving the original Portuguese visual layout, navy-and-gold palette, dense daily table, KPI cards, interactive charts and detail dialogs. The application is an offline-capable HTML, CSS and vanilla JavaScript experience with entirely synthetic data.
 
 ## Features
