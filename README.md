@@ -1,4 +1,9 @@
+![OrderFlow — portfolio cover](docs/cover.jpg)
+
 # OrderFlow — fulfillment analytics & scenario simulation
+
+**[Open the interactive live demo](https://dudxzz-25.github.io/orderflow-analytics-demo/)** · [View screenshots](#screenshots) · No installation required
+
 
 A standalone portfolio demonstration of order-backlog monitoring and operational decision support. Built with HTML, CSS and vanilla JavaScript; no dependencies, server, authentication or database connection are required.
 
@@ -27,3 +32,22 @@ The simulator uses `processed = min(backlog + arrivals, capacity)` and `next bac
 
 ## Validation
 Run `node test.cjs` to validate deterministic records, reconciliation, filter behavior, search, CSV serialization, scenario calculation and empty results using a lightweight DOM test harness. Manual browser validation is recommended before production use.
+
+
+## Screenshots
+
+Captured from the running GitHub Pages application. All displayed data is generated for demonstration purposes.
+
+### Fulfillment overview
+
+![OrderFlow dashboard with synthetic KPIs, workflow stages and order aging](docs/screenshots/overview.jpg)
+
+### Order explorer
+
+![Order explorer filtered to North region, showing 145 synthetic orders](docs/screenshots/explorer.jpg)
+
+### What-if simulator
+
+![Capacity scenario with 18 arrivals per day, 25 daily processing slots and 14-day horizon](docs/screenshots/simulator.jpg)
+
+Browser validation: the North-region filter returned 145 of 440 synthetic orders. The scenario recalculated the initial backlog of 178 to 80 after 14 days (350 processed). All figures are from synthetic data, not business results.
