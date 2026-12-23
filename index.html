@@ -1,10 +1,194 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>OrderFlow | Fulfillment Analytics</title><link rel="stylesheet" href="styles.css"><script defer src="app.js"></script></head>
-<body><div class="shell"><aside><div class="brand"><span class="mark">↗</span> OrderFlow</div><div><p class="aside-title">Workspace</p><nav aria-label="Dashboard views"><button class="active" data-view="overview">Overview</button><button data-view="orders">Order explorer</button><button data-view="simulation">What-if simulator</button><button data-view="method">Metric dictionary</button></nav></div><footer>Portfolio edition<br>Local, synthetic demonstration<br>No connection to live systems</footer></aside>
-<main><header><div><h1 id="title">Fulfillment overview</h1><p id="subtitle">Order backlog, throughput and aging at a glance.</p></div><span class="synthetic">Synthetic data only</span></header>
-<section class="filters" aria-label="Filters"><label>From<input type="date" id="from"></label><label>To<input type="date" id="to"></label><label>Region<select id="region"><option value="">All regions</option><option>North</option><option>Central</option><option>South</option></select></label><label>Category<select id="category"><option value="">All categories</option><option>Ambient</option><option>Chilled</option><option>Household</option></select></label><button id="reset">Reset</button></section>
-<div class="callout" id="scope" role="status"></div>
-<section class="view" id="overview"><div id="metrics" class="metrics"></div><div class="grid"><article class="panel"><h2>Issued orders by cohort date</h2><p>Current state of orders created on each day.</p><div class="chart" id="trend" aria-label="Daily cohort bar chart"></div><div class="legend"><b>Issued</b><b>Completed</b><b>Open</b></div></article><article class="panel"><h2>Current pipeline</h2><p>Mutually exclusive states, filtered order cohort.</p><div class="rows" id="pipeline"></div></article></div><article class="panel"><div class="panel-head"><div><h2>Oldest open orders</h2><p>Priority queue based on snapshot age.</p></div><button id="go-orders">Explore orders</button></div><div class="table-wrap" id="oldest"></div></article></section>
-<section class="view" id="orders" hidden><article class="panel"><div class="panel-head"><div><h2>Search and investigate</h2><p id="count"></p></div><button id="export" class="primary">Export filtered CSV</button></div><div class="filters"><label>Search by ID or customer<input id="search" placeholder="ORD-0001 or Customer 001"></label><label>State<select id="state"><option value="">All stages</option><option>Received</option><option>Picking</option><option>Packed</option><option>Dispatched</option><option>Completed</option></select></label></div><div class="table-wrap" id="order-table"></div></article></section>
-<section class="view" id="simulation" hidden><div class="callout">Scenario only: assumes constant processing capacity, incoming daily volume, no cancellations and no new constraints. It never modifies the baseline dataset.</div><article class="panel"><h2>Capacity sensitivity</h2><p>Explore how daily capacity and incoming demand affect the open order queue.</p><div class="filters" style="margin-top:15px"><label>Daily incoming orders<input type="number" id="inbound" value="18" min="0" max="500"></label><label>Daily processing capacity<input type="number" id="capacity" value="32" min="0" max="500"></label><label>Horizon (days)<input type="number" id="horizon" value="14" min="1" max="60"></label><button class="primary" id="run">Run scenario</button></div><div id="sim-metrics" class="metrics"></div><div class="scenario"><div><h3>Backlog over time</h3><div class="rows" id="sim-bars"></div></div><div><h3>Daily projection</h3><div class="table-wrap" id="sim-table"></div></div></div><p id="sim-error" role="alert"></p></article></section>
-<section class="view" id="method" hidden><article class="panel"><h2>Definitions and assumptions</h2><table><tbody><tr><th>Issued</th><td>Count of matching unique order IDs.</td></tr><tr><th>Completed</th><td>Current stage is Completed.</td></tr><tr><th>Open</th><td>Current stage is not Completed.</td></tr><tr><th>Open value</th><td>Sum of order amounts for open orders, USD.</td></tr><tr><th>Age</th><td>Days between issue date and fixed demo snapshot.</td></tr><tr><th>Aged &gt; 7d</th><td>Open orders older than seven calendar days.</td></tr><tr><th>Projection</th><td>max(0, prior backlog + arrivals − capacity).</td></tr></tbody></table><p>All measures are demonstration definitions, not contractual service-level commitments. The snapshot reflects synthetic data only; no production results are claimed.</p></article></section>
-</main></div></body></html>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Pedidos em Aberto | OrderFlow Analytics</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script defer src="./demo-data.js"></script>
+    <script defer src="./app.js"></script>
+</head>
+<body>
+    <!-- Cabeçalho e estado da conexão -->
+    <header>
+        <div class="brand">
+            <span class="mark">O</span>
+            <div>
+                <span class="eyebrow">OPERAÇÃO DEMONSTRATIVA · UNIDADE A</span>
+                <h1>Pedidos em Aberto</h1>
+            </div>
+        </div>
+        <div class="header-tools">
+            <div class="live">
+                <span id="connection" class="status">Carregando</span>
+                <span id="updated">Aguardando primeira leitura</span>
+            </div>
+            <button id="fullscreen" class="secondary" type="button">Tela cheia</button>
+        </div>
+    </header>
+    <main>
+        <div id="notice" role="status" class="notice">Inicializando a aplicação…</div>
+        <!-- Filtros compartilhados por todas as seções -->
+        <section class="toolbar" aria-label="Filtros">
+            <label>Data inicial <input type="date" id="start"></label>
+            <label>Data final <input type="date" id="end"></label>
+            <label>Representante
+                <select id="rep"><option value="">Todos</option></select>
+            </label>
+            <label>Transação
+                <select id="trans"><option value="">Todas</option></select>
+            </label>
+            <label>Categoria
+                <select id="category"><option value="">Todas</option></select>
+            </label>
+            <button id="apply">Aplicar filtros</button>
+            <button id="clear" class="secondary">Limpar filtros</button>
+            <button id="refresh" class="secondary">Atualizar tela</button>
+            <button id="settings" class="secondary">Limites</button>
+            <button id="show-chart" class="secondary">Ampliar gráficos</button>
+            <button id="show-help" class="secondary">Dicionário</button>
+            <button id="show-ops" class="secondary">Operação</button>
+            <button id="search" class="secondary">Consultar pedido / cliente</button>
+        </section>
+        <section id="cards" class="cards" aria-label="Indicadores principais"></section>
+        <!-- Acompanhamento por data de emissão, com conversão da mesma coorte -->
+        <section class="panel screen-panel" id="daily-panel">
+            <div class="panel-heading">
+                <div>
+                    <h2>Pedidos em aberto por data</h2>
+                    <p id="daily-info">Situação atual dos pedidos por emissão.</p>
+                </div>
+                <div class="panel-actions daily-actions">
+                    <div class="legend">
+                        <span class="critical">Crítico</span>
+                        <span class="attention">Atenção</span>
+                        <span class="good">Controlado</span>
+                        <span class="unknown">Indisponível</span>
+                    </div>
+                    <button id="daily-all" class="secondary">Ver datas</button>
+                </div>
+            </div>
+            <div class="table-wrap screen-table" id="daily-wrap" tabindex="0" role="region" aria-label="Pedidos em aberto por data, tabela com rolagem interna">
+                <table>
+                    <thead id="daily-head"></thead>
+                    <tbody id="daily"></tbody>
+                </table>
+            </div>
+        </section>
+        <!-- Gráficos na mesma página, com altura estável. -->
+        <section class="chart-pair" aria-label="Gráficos comerciais">
+            <section class="panel chart-panel">
+                <div class="panel-heading"><h2>Faturado × Emitido × Em aberto</h2>
+                    <div class="chart-legend"><span class="series-emit">Emitidos</span><span class="series-open">Em aberto</span><span class="series-fat">Faturados</span></div>
+                </div>
+                <div id="flow-chart" class="chart-canvas"></div>
+            </section>
+            <section class="panel chart-panel">
+                <div class="panel-heading"><h2>Perfil dos pedidos por data</h2>
+                    <div class="chart-legend"><span class="series-fat">Valor aberto (R$ mil)</span><span class="series-sku">SKU/pedido</span><span class="series-open">Volumes/pedido</span></div>
+                </div>
+                <div id="profile-chart" class="chart-canvas"></div>
+            </section>
+        </section>
+        <!-- Prioridade operacional: pedidos mais antigos primeiro -->
+        <section class="panel screen-panel" id="oldest-panel" aria-labelledby="oldest-title">
+            <div class="panel-heading">
+                <div>
+                    <h2 id="oldest-title">Pedidos com maior tempo em aberto</h2>
+                    <p id="oldest-info">Aguardando dados.</p>
+                </div>
+                <div class="panel-actions">
+                    <button id="no-load" class="secondary">Sem carga (10 dias)</button>
+                    <button id="oldest-all" class="secondary">Ver todos</button>
+                    <a id="oldest-export" class="button" hidden>Exportar CSV</a>
+                </div>
+            </div>
+            <div class="table-wrap screen-table" id="oldest-wrap" tabindex="0" role="region" aria-label="Pedidos com maior tempo em aberto, tabela com rolagem interna">
+                <table>
+                    <thead id="oldest-head"></thead>
+                    <tbody id="oldest-body"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+    <footer>
+        OrderFlow Analytics · Demo · Dados fictícios
+        <span id="interval">Aguardando leitura do lote</span>
+    </footer>
+    <!-- Informações complementares abertas somente sob demanda. -->
+    <dialog id="daily-dialog" class="wide-dialog">
+        <div class="dialog-head">
+            <h2>Acompanhamento diário — datas disponíveis</h2>
+            <button data-close="daily-dialog" class="secondary">Fechar</button>
+        </div>
+        <p class="foot" id="daily-note">Clique em um número para ver os registros.</p>
+        <div class="table-wrap">
+            <table>
+                <thead id="daily-full-head"></thead>
+                <tbody id="daily-full-body"></tbody>
+            </table>
+        </div>
+    </dialog>
+    <dialog id="chart-dialog">
+        <div class="dialog-head">
+            <h2>Fluxo comercial</h2>
+            <button data-close="chart-dialog" class="secondary">Fechar</button>
+        </div>
+        <p>Emitidos e faturados por data do evento, não por coorte.</p>
+        <div class="legend">
+            <span class="series-emit">Emitidos</span>
+            <span class="series-open">Em aberto</span>
+            <span class="series-fat">Faturados</span>
+        </div>
+        <div id="chart" class="chart-canvas enlarged-chart"></div>
+        <h2>Perfil dos pedidos</h2>
+        <p>Valor aberto em barras (eixo esquerdo, R$ mil); SKU/pedido e volumes/pedido em linhas e pontos (eixo direito); conexões apenas entre dias consecutivos com dados.</p>
+        <div id="profile-full" class="chart-canvas enlarged-chart"></div>
+    </dialog>
+    <dialog id="ops-dialog">
+        <div class="dialog-head"><h2>Indicadores operacionais complementares</h2><button data-close="ops-dialog" class="secondary">Fechar</button></div>
+        <section id="ops-cards" class="cards"></section>
+    </dialog>
+    <dialog id="help-dialog">
+        <div class="dialog-head">
+            <h2>Indicadores e limitações</h2>
+            <button data-close="help-dialog" class="secondary">Fechar</button>
+        </div>
+        <ul id="limitations"></ul>
+        <p>Faturados da tabela por data da NF; a cor compara os pedidos da mesma emissão. Perfil: barras em R$ mil (eixo esquerdo); linhas e pontos em quantidade média (eixo direito), sem conectar lacunas. Gráficos exibem até 10 datas recentes. Emitidos e cargas montadas são referências neutras. As cores de conversão comparam a mesma coorte; sem denominador ou com dados desconhecidos, ficam cinza. SKU não é volume.</p>
+    </dialog>
+    <dialog id="search-dialog">
+        <div class="dialog-head"><h2>Consultar pedido / cliente</h2><button data-close="search-dialog" class="secondary">Fechar</button></div>
+        <p>Consulta exata por código, em toda a base disponível, independentemente dos filtros da tela.</p>
+        <form id="search-form" class="toolbar">
+            <label>Pedido <input id="search-order" type="number" min="1" max="999999999999" step="1"></label>
+            <label>Cliente <input id="search-client" type="number" min="1" max="999999999999" step="1"></label>
+            <button type="submit">Consultar</button>
+        </form>
+        <p id="search-error" role="alert"></p>
+    </dialog>
+    <!-- Janelas de detalhamento e configurações locais -->
+    <dialog id="detail-dialog">
+        <div class="dialog-head"><h2 id="detail-title">Detalhes</h2><button data-close="detail-dialog" class="secondary">Fechar</button></div>
+        <p id="detail-info"></p>
+        <div class="table-wrap"><table><thead id="detail-head"></thead><tbody id="detail-body"></tbody></table></div>
+        <div class="dialog-actions">
+            <button id="prev" class="secondary">Anterior</button>
+            <button id="next" class="secondary">Próxima</button>
+            <a id="export" class="button" href="#">Exportar CSV</a>
+        </div>
+    </dialog>
+    <dialog id="settings-dialog">
+        <div class="dialog-head"><h2>Limites visuais</h2><button data-close="settings-dialog" class="secondary">Fechar</button></div>
+        <p>Preferências locais da sessão. Não alteram sistemas externos nem as configurações de outros usuários.</p>
+        <form id="threshold-form">
+            <div id="threshold-fields"></div>
+            <p id="threshold-error" role="alert"></p>
+            <div class="dialog-actions">
+                <button type="submit">Salvar preferências</button>
+                <button id="reset-limits" type="button" class="secondary">Restaurar padrão</button>
+            </div>
+        </form>
+    </dialog>
+</body>
+</html>
